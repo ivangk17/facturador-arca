@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Facturador</title>
+<style>
+  :root {
+    --bg: #f4f3ef; --card: #fff; --ink: #1c1c1a; --muted: #6b6a64; --line: #dedcd4;
+    --accent: #1f5f4a; --accent-ink: #fff; --warn: #a14a0b; --warn-bg: #fdf1e3; --err: #a11b1b; --ok-bg: #e8f3ee;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
+  header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+  h1 { font-size: 22px; margin: 0; letter-spacing: -0.01em; }
+  .badge { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 99px; }
+  .badge.homo { background: var(--warn-bg); color: var(--warn); }
+  .badge.prod { background: var(--ok-bg); color: var(--accent); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+  .meta { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; font-size: 14px; }
+  .meta dt { color: var(--muted); } .meta dd { margin: 0; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); padding: 0 6px 8px; }
+  td { padding: 4px 6px; }
+  .mail { display: grid; gap: 12px; margin-top: 14px; }
+  .mail[hidden] { display: none; }
+  textarea { width: 100%; font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; resize: vertical; color: var(--ink); background: #fff; }
+  textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .hint { font-size: 12px; color: var(--muted); margin: 0; }
+  code { font-size: 12px; background: var(--bg); padding: 1px 5px; border-radius: 4px; }
+  .acciones.chicas { align-items: center; gap: 18px; }
+  .acciones.chicas .link { padding: 0; }
+  .link.gris { color: var(--muted); }
+  input { width: 100%; font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); }
+  input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .x { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 18px; padding: 4px 8px; }
+  .link { background: none; border: 0; color: var(--accent); cursor: pointer; font: inherit; padding: 8px 0 0; font-weight: 600; }
+  .total { display: flex; justify-content: space-between; align-items: baseline; border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; }
+  .total strong { font-size: 24px; font-variant-numeric: tabular-nums; }
+  .fechas { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  label span { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .check { display: flex; gap: 8px; align-items: center; margin-top: 14px; font-size: 14px; }
+  .check input { width: auto; }
+  .acciones { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn { font: inherit; font-weight: 600; border-radius: 8px; padding: 11px 18px; cursor: pointer; border: 1px solid var(--line); background: #fff; color: var(--ink); }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .btn:disabled { opacity: .55; cursor: wait; }
+  #estado { margin-top: 16px; }
+  .msg { border-radius: 10px; padding: 14px 16px; font-size: 14px; }
+  .msg.ok { background: var(--ok-bg); } .msg.err { background: #fbeaea; color: var(--err); } .msg.warn { background: var(--warn-bg); color: var(--warn); }
+  .msg a { color: inherit; font-weight: 600; }
+  iframe { width: 100%; height: 720px; border: 1px solid var(--line); border-radius: 12px; margin-top: 12px; background: #fff; }
+  @media (max-width: 560px) { .cant { display: none; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Nueva Factura C</h1>
+    <span id="entorno" class="badge"></span>
+  </header>
+
+  <section class="card">
+    <dl class="meta">
+      <dt>Cliente</dt><dd id="receptor">…</dd>
+      <dt>Punto de venta</dt><dd id="pv">…</dd>
+    </dl>
+  </section>
+
+  <section class="card">
+    <table>
+      <thead><tr><th>Concepto</th><th class="cant" style="width:90px">Cant.</th><th style="width:170px" class="num">Precio unit.</th><th style="width:36px"></th></tr></thead>
+      <tbody id="items"></tbody>
+    </table>
+    <button class="link" id="agregar" type="button">+ Agregar ítem</button>
+    <div class="total"><span>Total</span><strong id="total">$ 0,00</strong></div>
+  </section>
+
+  <section class="card">
+    <div class="fechas">
+      <label><span>Fecha de emisión</span><input type="date" id="fecha"></label>
+      <label><span>Período desde</span><input type="date" id="servDesde"></label>
+      <label><span>Período hasta</span><input type="date" id="servHasta"></label>
+      <label><span>Vto. del pago</span><input type="date" id="vtoPago"></label>
+    </div>
+  </section>
+
+  <section class="card">
+    <label class="check" style="margin-top:0"><input type="checkbox" id="mail" checked> <strong>Enviar por mail al emitir</strong></label>
+    <div id="mailCampos" class="mail">
+      <label><span>Para (separá con comas)</span><input id="mailPara" autocomplete="off"></label>
+      <label><span>Asunto</span><input id="mailAsunto"></label>
+      <label><span>Mensaje</span><textarea id="mailCuerpo" rows="7"></textarea></label>
+      <p class="hint">Podés usar <code>{numero}</code> <code>{total}</code> <code>{fecha}</code> <code>{emisor}</code> <code>{receptor}</code>: se completan solos al enviar.</p>
+      <div class="acciones chicas">
+        <button class="link" id="guardarMail" type="button">Guardar como predeterminado</button>
+        <button class="link gris" id="restaurarMail" type="button">Volver al predeterminado</button>
+        <span id="mailEstado" class="hint"></span>
+      </div>
+    </div>
+  </section>
+
+  <div class="acciones">
+    <button class="btn" id="previa" type="button">Vista previa</button>
+    <button class="btn primary" id="emitir" type="button">Emitir factura</button>
+  </div>
+  <div id="estado"></div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => '$ ' + n.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const parse = (s) => Number(String(s).replace(/\./g, '').replace(',', '.'));
+let cfg;
+
+function filaItem(it = { descripcion: '', cantidad: 1, precioUnitario: '' }) {
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td><input class="d" placeholder="Descripción"></td>
+    <td class="cant"><input class="c num" inputmode="decimal"></td>
+    <td><input class="p num" inputmode="decimal" placeholder="0"></td>
+    <td><button class="x" type="button" title="Quitar">×</button></td>`;
+  tr.querySelector('.d').value = it.descripcion;
+  tr.querySelector('.c').value = String(it.cantidad).replace('.', ',');
+  tr.querySelector('.p').value = it.precioUnitario === '' ? '' : String(it.precioUnitario).replace('.', ',');
+  tr.querySelector('.x').onclick = () => { tr.remove(); recalcular(); };
+  tr.querySelectorAll('input').forEach((i) => (i.oninput = recalcular));
+  $('items').appendChild(tr);
+}
+
+function leerItems() {
+  return [...$('items').querySelectorAll('tr')].map((tr) => ({
+    descripcion: tr.querySelector('.d').value.trim(),
+    cantidad: parse(tr.querySelector('.c').value || '1'),
+    precioUnitario: parse(tr.querySelector('.p').value || '0'),
+  })).filter((it) => it.descripcion || it.precioUnitario);
+}
+
+function recalcular() {
+  const t = leerItems().reduce((a, it) => a + Math.round(it.cantidad * it.precioUnitario * 100), 0) / 100;
+  $('total').textContent = fmt(t || 0);
+  return t;
+}
+
+function leerMail() {
+  return {
+    para: $('mailPara').value.split(/[,;\s]+/).map((s) => s.trim()).filter(Boolean),
+    asunto: $('mailAsunto').value,
+    cuerpo: $('mailCuerpo').value,
+  };
+}
+
+function cargarMail(m) {
+  $('mailPara').value = m.para.join(', ');
+  $('mailAsunto').value = m.asunto;
+  $('mailCuerpo').value = m.cuerpo;
+}
+
+function payload() {
+  return {
+    items: leerItems(),
+    fecha: $('fecha').value, servDesde: $('servDesde').value, servHasta: $('servHasta').value, vtoPago: $('vtoPago').value,
+    enviarMail: $('mail').checked,
+    mail: leerMail(),
+  };
+}
+
+function estado(html, tipo = 'ok') { $('estado').innerHTML = `<div class="msg ${tipo}">${html}</div>`; }
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+async function enviar(ruta) {
+  const botones = [$('previa'), $('emitir')];
+  botones.forEach((b) => (b.disabled = true));
+  try {
+    const r = await fetch(ruta, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload()) });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error);
+    return j;
+  } finally {
+    botones.forEach((b) => (b.disabled = false));
+  }
+}
+
+$('previa').onclick = async () => {
+  try {
+    estado('Generando vista previa…', 'warn');
+    const j = await enviar('/api/vista-previa');
+    $('estado').innerHTML = `<iframe src="${j.url}"></iframe>`;
+  } catch (e) { estado(esc(e.message), 'err'); }
+};
+
+$('emitir').onclick = async () => {
+  const total = recalcular();
+  const entorno = cfg.entorno === 'prod' ? 'PRODUCCIÓN (válida fiscalmente)' : 'homologación (prueba, sin validez)';
+  const destino = $('mail').checked ? `\nSe envía a: ${leerMail().para.join(', ') || '(nadie)'}` : '\nNo se envía por mail.';
+  if (!confirm(`¿Emitir Factura C por ${fmt(total)}?\nEntorno: ${entorno}${destino}\n\nEsto no se puede deshacer.`)) return;
+  try {
+    estado('Pidiendo CAE a ARCA…', 'warn');
+    const j = await enviar('/api/emitir');
+    let html = `<strong>Factura ${esc(j.comprobante)} emitida.</strong> CAE ${esc(j.cae)}. <a href="${j.url}" target="_blank">Abrir PDF</a>`;
+    if (j.observaciones) html += `<br>Observaciones de ARCA: ${esc(j.observaciones)}`;
+    if (j.mailEnviado) html += `<br>Enviada por mail a ${esc(j.mailPara.join(', '))}.`;
+    estado(html, 'ok');
+    if (j.errorMail) {
+      $('estado').insertAdjacentHTML('beforeend',
+        `<div class="msg err" style="margin-top:10px">El mail falló: ${esc(j.errorMail)}<br><button class="btn" id="reenviar" style="margin-top:8px">Reintentar envío</button></div>`);
+      $('reenviar').onclick = async () => {
+        const r = await fetch('/api/reenviar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ archivo: j.archivo, mail: leerMail() }) });
+        const k = await r.json();
+        estado(r.ok ? `Factura ${esc(j.comprobante)} reenviada por mail.` : esc(k.error), r.ok ? 'ok' : 'err');
+      };
+    }
+    $('estado').insertAdjacentHTML('beforeend', `<iframe src="${j.url}"></iframe>`);
+  } catch (e) { estado(esc(e.message), 'err'); }
+};
+
+// Avisa al servidor que esta pestaña sigue abierta, y cuando se cierra (para apagarlo solo)
+const pestanaId = Math.random().toString(36).slice(2);
+const ping = () => fetch(`/api/ping?id=${pestanaId}`, { method: 'POST', keepalive: true }).catch(() => {});
+ping();
+setInterval(ping, 20000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') ping(); });
+window.addEventListener('pagehide', () => navigator.sendBeacon(`/api/chau?id=${pestanaId}`));
+window.addEventListener('pageshow', (e) => { if (e.persisted) ping(); });
+
+$('agregar').onclick = () => filaItem();
+$('mail').onchange = () => { $('mailCampos').hidden = !$('mail').checked; };
+
+$('guardarMail').onclick = async () => {
+  const r = await fetch('/api/mail-predeterminado', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(leerMail()) });
+  const j = await r.json();
+  if (!r.ok) { $('mailEstado').textContent = j.error; $('mailEstado').style.color = 'var(--err)'; return; }
+  Object.assign(cfg, j.mail);
+  $('mailEstado').style.color = '';
+  $('mailEstado').textContent = '✔ Guardado';
+  setTimeout(() => ($('mailEstado').textContent = ''), 2500);
+};
+$('restaurarMail').onclick = () => cargarMail(cfg);
+
+(async () => {
+  const r = await fetch('/api/config');
+  cfg = await r.json();
+  if (!r.ok) return estado(esc(cfg.error), 'err');
+  $('entorno').textContent = cfg.entorno === 'prod' ? 'Producción' : 'Homologación (prueba)';
+  $('entorno').className = 'badge ' + cfg.entorno;
+  $('receptor').textContent = cfg.receptor;
+  $('pv').textContent = String(cfg.puntoVenta).padStart(5, '0');
+  cargarMail(cfg);
+  for (const id of ['fecha', 'servDesde', 'servHasta', 'vtoPago']) $(id).value = cfg.hoy;
+  $('fecha').onchange = () => { for (const id of ['servDesde', 'servHasta', 'vtoPago']) $(id).value = $('fecha').value; };
+  cfg.items.forEach(filaItem);
+  recalcular();
+})();
+</script>
+</body>
+</html>

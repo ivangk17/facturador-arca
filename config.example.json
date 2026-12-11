@@ -1,0 +1,35 @@
+{
+  "entorno": "homo",
+  "certificado": "certs/homo.crt",
+  "clavePrivada": "certs/private.key",
+
+  "emisor": {
+    "razonSocial": "PEREZ JUAN",
+    "cuit": "20111111112",
+    "domicilio": "Calle Falsa 123 - Ciudad, Provincia",
+    "condicionIva": "Responsable Monotributo",
+    "ingresosBrutos": "20111111112",
+    "inicioActividades": "01/01/2024",
+    "puntoVenta": 2
+  },
+
+  "receptor": {
+    "razonSocial": "EMPRESA CLIENTE SA",
+    "cuit": "30222222223",
+    "domicilio": "Av. Siempreviva 742 - Ciudad, Provincia",
+    "condicionIva": "IVA Responsable Inscripto",
+    "condicionIvaId": 1
+  },
+
+  "condicionVenta": "Transferencia Bancaria",
+
+  "itemsPorDefecto": [
+    { "descripcion": "Servicio informático", "cantidad": 1, "precioUnitario": 100000 }
+  ],
+
+  "mail": {
+    "para": ["cliente@ejemplo.com", "administracion@ejemplo.com"],
+    "asunto": "Factura C {numero} - {emisor}",
+    "cuerpo": "Hola,\n\nAdjunto la factura C {numero} por un total de $ {total}, correspondiente al {fecha}.\n\nSaludos"
+  }
+}
